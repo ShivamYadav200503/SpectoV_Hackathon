@@ -1,13 +1,21 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { CheckCircle2, Sparkles, X } from "lucide-react";
+import {
+  DemoPresetAction,
+  HackathonDemoBar,
+} from "@/components/HackathonDemoBar";
 import {
   DEVICE_PREVIEW_WIDTHS,
   DevicePreviewMode,
   IntentCommandBar,
 } from "@/components/IntentCommandBar";
 import { MorphCanvas } from "@/components/MorphCanvas";
+import { MorphInspector } from "@/components/MorphInspector";
 import {
+  isRegisteredWidgetId,
   OpsFilterContext,
   OpsSimulationState,
 } from "@/components/widgets/WidgetRegistry";
@@ -32,7 +40,87 @@ import {
   MorphCompileRequestSchema,
   MorphCompileResponse,
   UserPreferences,
+  WIDGET_CATALOG,
 } from "@/types/morph";
+
+interface LearningToastState {
+  id: number;
+  message: string;
+  tone: "emerald" | "amber" | "sky";
+}
+
+function formatLearningToast(
+  payload: FeedbackActionPayload
+): { message: string; tone: LearningToastState["tone"] } | null {
+  const widgetTitle = (id?: string) =>
+    id && isRegisteredWidgetId(id) ? WIDGET_CATALOG[id].title : id ?? "Widget";
+
+  switch (payload.action) {
+    case "pin-widget":
+      return {
+        message: `Learned: Prioritizing ${widgetTitle(
+          payload.widgetId
+        )} (+3 priority) for future investigations`,
+        tone: "emerald",
+      };
+    case "unpin-widget":
+      return {
+        message: `Learned: Removed priority pin from ${widgetTitle(
+          payload.widgetId
+        )}`,
+        tone: "sky",
+      };
+    case "thumbs-up":
+      return payload.widgetId
+        ? {
+            message: `Learned: Upvoted ${widgetTitle(
+              payload.widgetId
+            )} relevance (+1 boost)`,
+            tone: "emerald",
+          }
+        : {
+            message: `Learned: Recorded positive feedback for ${
+              payload.layoutMode ?? "this layout"
+            }`,
+            tone: "emerald",
+          };
+    case "thumbs-down":
+      return payload.widgetId
+        ? {
+            message: `Learned: Deprioritizing ${widgetTitle(
+              payload.widgetId
+            )} (-3 priority) on future morphs`,
+            tone: "amber",
+          }
+        : {
+            message: `Learned: Noted layout adjustment preference for ${
+              payload.layoutMode ?? "this view"
+            }`,
+            tone: "amber",
+          };
+    case "dismiss-widget":
+      return {
+        message: `Learned: Hiding ${widgetTitle(
+          payload.widgetId
+        )} (-3 priority) from active focus`,
+        tone: "amber",
+      };
+    case "layout-override":
+      return {
+        message: `Learned: Preferred density set to ${
+          payload.density ?? "auto"
+        }`,
+        tone: "sky",
+      };
+    case "reset":
+      return {
+        message: "Reset learned adaptation weights to baseline",
+        tone: "sky",
+      };
+    default:
+      return null;
+  }
+}
 
 const INITIAL_SIMULATION: OpsSimulationState = {
   failoverApplied: false,
@@ -58,10 +146,43 @@ export function WebMorphWorkspace({
 
   const [blueprint, setBlueprint] = useState<LayoutBlueprint>(initialBlueprint);
   const [engine, setEngine] = useState<CompilerEngine>("local-fallback");
+  const [fallbackReason, setFallbackReason] = useState<string | null>(null);
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
   const [isCompiling, setIsCompiling] = useState(false);
   const [preferences, setPreferences] = useState<UserPreferences>(
     DEFAULT_USER_PREFERENCES
+  );
+  const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [compareMode, setCompareMode] = useState(false);
+  const [learningToast, setLearningToast] = useState<LearningToastState | null>(
+    null
+  );
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const showToast = useCallback(
+    (toast: { message: string; tone: LearningToastState["tone"] } | null) => {
+      if (!toast) return;
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+      }
+      setLearningToast({
+        id: Date.now(),
+        message: toast.message,
+        tone: toast.tone,
+      });
+      toastTimerRef.current = setTimeout(() => {
+        setLearningToast(null);
+      }, 4200);
+    },
+    []
   );
 
   // Interactive Ops cross-filtering & remediation state
@@ -124,6 +245,7 @@ export function WebMorphWorkspace({
         const data = (await res.json()) as MorphCompileResponse;
         setBlueprint(data.blueprint);
         setEngine(data.engine);
+        setFallbackReason(data.fallbackReason);
         setLatencyMs(data.latencyMs);
 
         const synced = mergePreferences(activePrefs, data.adaptationProfile);
@@ -143,6 +265,7 @@ export function WebMorphWorkspace({
         });
         setBlueprint(weighted);
         setEngine("local-fallback");
+        setFallbackReason("Client offline fallback applied.");
         setLatencyMs(null);
       } finally {
         setIsCompiling(false);
@@ -211,6 +334,7 @@ export function WebMorphWorkspace({
 
   const sendFeedback = useCallback(
     async (payload: FeedbackActionPayload) => {
+      showToast(formatLearningToast(payload));
       const optimistic =
         payload.action === "reset"
           ? { ...DEFAULT_USER_PREFERENCES }
@@ -267,6 +391,7 @@ export function WebMorphWorkspace({
       compileMorph,
       devicePreview,
       promptValue,
+      showToast,
       urgencyLevel,
     ]
   );
@@ -441,9 +566,13 @@ export function WebMorphWorkspace({
       <main className="flex-1">
         <MorphCanvas
           blueprint={blueprint}
+          baselineBlueprint={initialBlueprint}
           preferences={preferences}
           devicePreview={devicePreview}
           accessibilityMode={accessibilityMode}
+          compareMode={compareMode}
+          onToggleCompare={() => setCompareMode((prev) => !prev)}
+          onOpenInspector={() => setInspectorOpen(true)}
           ops={opsContext}
           onTriggerIntent={(nextPrompt) =>
             handleSubmitIntent({
@@ -496,6 +625,72 @@ export function WebMorphWorkspace({
           }
         />
       </main>
+
+      {/* Learning Feedback Toast */}
+      <AnimatePresence>
+        {learningToast && (
+          <motion.div
+            key={learningToast.id}
+            initial={{ opacity: 0, y: -12, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -12, scale: 0.96 }}
+            role="status"
+            aria-live="polite"
+            className={`fixed right-4 top-20 z-50 flex max-w-md items-center gap-2.5 rounded-xl border px-4 py-3 text-xs font-medium shadow-2xl backdrop-blur-xl ${
+              learningToast.tone === "emerald"
+                ? "border-emerald-500/50 bg-emerald-950/90 text-emerald-100"
+                : learningToast.tone === "amber"
+                ? "border-amber-500/50 bg-amber-950/90 text-amber-100"
+                : "border-sky-500/50 bg-sky-950/90 text-sky-100"
+            }`}
+          >
+            {learningToast.tone === "emerald" ? (
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+            ) : (
+              <Sparkles className="h-4 w-4 shrink-0 text-sky-400" />
+            )}
+            <span className="leading-snug">{learningToast.message}</span>
+            <button
+              type="button"
+              onClick={() => setLearningToast(null)}
+              aria-label="Dismiss notification"
+              className="ml-1 rounded p-0.5 opacity-70 hover:opacity-100"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* "Why the UI Morphed" Side Drawer */}
+      <MorphInspector
+        open={inspectorOpen}
+        onClose={() => setInspectorOpen(false)}
+        blueprint={blueprint}
+        engine={engine}
+        fallbackReason={fallbackReason}
+        latencyMs={latencyMs}
+        preferences={preferences}
+        onPinWidget={(widgetId) =>
+          void sendFeedback({ action: "pin-widget", widgetId })
+        }
+      />
+
+      {/* Collapsible Floating Hackathon Demo Bar */}
+      <HackathonDemoBar
+        activeLayoutMode={blueprint.layoutMode}
+        compareMode={compareMode}
+        onToggleCompare={() => setCompareMode((prev) => !prev)}
+        inspectorOpen={inspectorOpen}
+        onToggleInspector={() => setInspectorOpen((prev) => !prev)}
+        onSelectPreset={(preset: DemoPresetAction) =>
+          handleSubmitIntent({
+            prompt: preset.prompt,
+            urgencyLevel: preset.urgencyLevel,
+            accessibilityMode: preset.accessibilityMode,
+          })
+        }
+      />
     </div>
   );
 }

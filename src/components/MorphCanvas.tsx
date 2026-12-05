@@ -4,16 +4,20 @@ import React, { useState } from "react";
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
 import {
   Activity,
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
   Check,
   ChevronRight,
+  Columns2,
   Eye,
   EyeOff,
   HelpCircle,
   LayoutGrid,
   Pin,
   PinOff,
+  SlidersHorizontal,
   Sparkles,
   ThumbsDown,
   ThumbsUp,
@@ -37,9 +41,13 @@ import {
 
 export interface MorphCanvasProps {
   blueprint: LayoutBlueprint;
+  baselineBlueprint: LayoutBlueprint;
   preferences: UserPreferences;
   devicePreview: DevicePreviewMode;
   accessibilityMode: boolean;
+  compareMode: boolean;
+  onToggleCompare: () => void;
+  onOpenInspector: () => void;
   ops: OpsFilterContext;
   onTriggerIntent: (prompt: string) => void;
   onPinToggle: (widgetId: string, pinned: boolean) => void;
@@ -104,9 +112,13 @@ function getColSpanClass(
 
 export function MorphCanvas({
   blueprint,
+  baselineBlueprint,
   preferences,
   devicePreview,
   accessibilityMode,
+  compareMode,
+  onToggleCompare,
+  onOpenInspector,
   ops,
   onTriggerIntent,
   onPinToggle,
@@ -196,7 +208,7 @@ export function MorphCanvas({
 
   return (
     <LayoutGroup>
-      <div className={`mx-auto w-full py-5 transition-all duration-300 ${containerMaxWidth}`}>
+      <div className={`mx-auto w-full pt-5 pb-28 transition-all duration-300 ${containerMaxWidth}`}>
         {/* Dynamic Navigation Chrome #1: command-minimal top action bar */}
         {blueprint.navigationMode === "command-minimal" && (
           <motion.div
@@ -459,7 +471,15 @@ export function MorphCanvas({
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={onOpenInspector}
+                  className="inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-medium text-emerald-200 hover:bg-emerald-500/25"
+                >
+                  <SlidersHorizontal className="h-3 w-3" />
+                  Why Morphed?
+                </button>
                 <button
                   type="button"
                   title="Thumbs up this morphed layout"
@@ -493,6 +513,125 @@ export function MorphCanvas({
                 )}
               </div>
             </motion.div>
+
+            {/* Compare Before/After Split View */}
+            <AnimatePresence>
+              {compareMode && (
+                <motion.div
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  className="rounded-xl border border-sky-500/40 bg-zinc-950/90 p-4 shadow-lg"
+                >
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-2.5">
+                    <div className="flex items-center gap-2">
+                      <Columns2 className="h-4 w-4 text-sky-400" />
+                      <span className="text-xs font-semibold text-zinc-100">
+                        Before vs. After Morph Comparison
+                      </span>
+                      <span className="rounded bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
+                        {Math.max(
+                          0,
+                          Math.round(
+                            ((baselineBlueprint.visibleWidgets.length -
+                              blueprint.visibleWidgets.length) /
+                              baselineBlueprint.visibleWidgets.length) *
+                              100
+                          )
+                        )}
+                        % Cognitive Load Reduction
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={onToggleCompare}
+                      className="inline-flex items-center gap-1 rounded border border-zinc-800 bg-zinc-900 px-2 py-1 text-[11px] text-zinc-400 hover:text-zinc-100"
+                    >
+                      <X className="h-3 w-3" />
+                      Close Compare
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                    {/* BEFORE: Static 16-Widget Chaos */}
+                    <div className="rounded-lg border border-zinc-800 bg-zinc-900/60 p-3">
+                      <div className="mb-2 flex items-center justify-between text-xs">
+                        <span className="font-mono font-semibold uppercase tracking-wider text-rose-300">
+                          BEFORE • Static 16-Widget Dashboard
+                        </span>
+                        <span className="font-mono text-[11px] text-zinc-400">
+                          {baselineBlueprint.visibleWidgets.length} widgets •{" "}
+                          {baselineBlueprint.navigationMode}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                        {baselineBlueprint.visibleWidgets.map((bw) => {
+                          const stillActive = blueprint.visibleWidgets.some(
+                            (vw) => vw.id === bw.id
+                          );
+                          const label = isRegisteredWidgetId(bw.id)
+                            ? WIDGET_CATALOG[bw.id].title
+                            : bw.id;
+                          return (
+                            <div
+                              key={`before-${bw.id}`}
+                              className={`rounded border px-2 py-1.5 text-[10px] ${
+                                stillActive
+                                  ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-200"
+                                  : "border-zinc-800 bg-zinc-950/70 text-zinc-500 line-through"
+                              }`}
+                            >
+                              <div className="truncate font-medium">{label}</div>
+                              <div className="font-mono text-[9px] opacity-75">
+                                {stillActive ? "Kept / Promoted" : "Pruned"}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* AFTER: Active Intent-Morphed Blueprint */}
+                    <div className="rounded-lg border border-emerald-500/35 bg-emerald-950/10 p-3">
+                      <div className="mb-2 flex items-center justify-between text-xs">
+                        <span className="font-mono font-semibold uppercase tracking-wider text-emerald-300">
+                          AFTER • {blueprint.inferredIntent}
+                        </span>
+                        <span className="font-mono text-[11px] text-zinc-300">
+                          {blueprint.visibleWidgets.length} active •{" "}
+                          {blueprint.navigationMode} • {blueprint.density}
+                        </span>
+                      </div>
+                      <div className="space-y-1.5">
+                        {blueprint.visibleWidgets.slice(0, 6).map((aw) => {
+                          const label = isRegisteredWidgetId(aw.id)
+                            ? WIDGET_CATALOG[aw.id].title
+                            : aw.id;
+                          return (
+                            <div
+                              key={`after-${aw.id}`}
+                              className="flex items-center justify-between gap-2 rounded border border-emerald-500/25 bg-zinc-950/80 px-2.5 py-1.5 text-[11px]"
+                            >
+                              <span className="truncate font-medium text-zinc-100">
+                                {label}
+                              </span>
+                              <span className="shrink-0 font-mono text-[10px] text-emerald-300">
+                                P{aw.priority} • span {aw.colSpan} • {aw.variant}
+                              </span>
+                            </div>
+                          );
+                        })}
+                        {blueprint.visibleWidgets.length > 6 && (
+                          <div className="text-right font-mono text-[10px] text-zinc-400">
+                            +{blueprint.visibleWidgets.length - 6} more active widgets
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {/* Optional Hidden Widgets Drawer */}
             <AnimatePresence>
@@ -551,6 +690,7 @@ export function MorphCanvas({
                   const isPinned = preferences.pinnedWidgetIds.includes(widgetId);
                   const isDownvoted =
                     preferences.downvotedWidgetIds.includes(widgetId);
+                  const voteScore = preferences.widgetFeedbackScores[widgetId] ?? 0;
                   const isStageHighlighted =
                     blueprint.navigationMode === "stage-stepper" &&
                     activeStageWidgetSet.has(widgetId);
@@ -585,7 +725,7 @@ export function MorphCanvas({
                           : "border-zinc-800/90 hover:border-zinc-700/90"
                       }`}
                     >
-                      {/* Widget Header with Priority, Variant, Reason, and Feedback Controls */}
+                      {/* Widget Header with Priority, Weight Feedback Badge, Variant, and Feedback Controls */}
                       <div
                         className={`flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 bg-zinc-900/90 ${styles.headerPad}`}
                       >
@@ -599,6 +739,23 @@ export function MorphCanvas({
                           <span className="rounded border border-zinc-800 bg-zinc-950 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
                             P{widget.priority}
                           </span>
+                          {isPinned && (
+                            <span className="inline-flex items-center gap-0.5 rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
+                              <ArrowUp className="h-2.5 w-2.5" />
+                              +3 Pin
+                            </span>
+                          )}
+                          {isDownvoted && (
+                            <span className="inline-flex items-center gap-0.5 rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
+                              <ArrowDown className="h-2.5 w-2.5" />
+                              -3 Vote
+                            </span>
+                          )}
+                          {!isPinned && !isDownvoted && voteScore > 0 && (
+                            <span className="rounded border border-sky-500/35 bg-sky-500/10 px-1.5 py-0.5 font-mono text-[10px] text-sky-300">
+                              +{Math.min(2, voteScore)} Boost
+                            </span>
+                          )}
                           <span className="hidden rounded border border-zinc-800 bg-zinc-950 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 sm:inline">
                             {widget.variant}
                           </span>
