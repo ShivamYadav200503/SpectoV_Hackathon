@@ -1710,11 +1710,11 @@ function ExecutiveImpactBriefWidget({ variant, ops }: WidgetRenderProps) {
   return (
     <div className="space-y-3">
       <div className="rounded-lg border border-zinc-800 bg-zinc-950/75 p-3 text-xs leading-relaxed text-zinc-300">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-semibold text-zinc-100">
             Board Financial Exposure Summary
           </span>
-          <span className="font-mono text-[11px] text-emerald-300">
+          <span className="shrink-0 whitespace-nowrap font-mono text-[11px] text-emerald-300">
             Recovery ETA: ~3 mins
           </span>
         </div>

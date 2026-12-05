@@ -85,11 +85,7 @@ export function HackathonDemoBar({
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-3 z-30 flex justify-center px-3">
-      <motion.div
-        layout
-        transition={{ type: "spring", stiffness: 360, damping: 32 }}
-        className="pointer-events-auto max-w-full rounded-2xl border border-zinc-700/80 bg-zinc-950/95 px-3 py-2 shadow-2xl shadow-black/80 backdrop-blur-xl"
-      >
+      <div className="pointer-events-auto max-w-full rounded-2xl border border-zinc-700/80 bg-zinc-950/95 px-3 py-2 shadow-2xl shadow-black/80 backdrop-blur-xl">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
@@ -180,7 +176,7 @@ export function HackathonDemoBar({
             </motion.div>
           )}
         </AnimatePresence>
-      </motion.div>
+      </div>
     </div>
   );
 }

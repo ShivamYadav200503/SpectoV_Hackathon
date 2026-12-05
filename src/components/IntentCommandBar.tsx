@@ -275,6 +275,8 @@ export function IntentCommandBar({
 
             {/* Density Override Selector */}
             <select
+              id="density-preference-select"
+              name="preferredDensity"
               aria-label="Density preference override"
               value={preferences.preferredDensity ?? ""}
               onChange={(e) => {
@@ -308,6 +310,8 @@ export function IntentCommandBar({
           <div className="relative flex-1">
             <input
               ref={inputRef}
+              id="intent-command-input"
+              name="intentPrompt"
               type="text"
               value={promptValue}
               onChange={(e) => onPromptChange(e.target.value)}

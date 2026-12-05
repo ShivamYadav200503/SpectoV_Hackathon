@@ -372,7 +372,7 @@ export function MorphCanvas({
               layoutId="nav-chrome"
               className={`shrink-0 rounded-xl border border-zinc-800/90 bg-zinc-900/80 p-4 ${
                 devicePreview === "desktop"
-                  ? "w-64 sticky top-44 max-h-[calc(100vh-12rem)] overflow-y-auto"
+                  ? "w-64 sticky top-44 max-h-[calc(100vh-18rem)] overflow-y-auto"
                   : "w-full"
               }`}
             >
@@ -729,46 +729,47 @@ export function MorphCanvas({
                     >
                       {/* Widget Header with Priority, Weight Feedback Badge, Variant, and Feedback Controls */}
                       <div
-                        className={`flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 bg-zinc-900/90 ${styles.headerPad}`}
+                        className={`flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-b border-zinc-800/80 bg-zinc-900/90 ${styles.headerPad}`}
                       >
-                        <div className="flex min-w-0 items-center gap-2">
+                        <div className="flex min-w-[140px] flex-1 items-center gap-2 overflow-hidden">
                           <Icon className="h-4 w-4 shrink-0 text-emerald-400" />
                           <h2
                             className={`truncate font-semibold text-zinc-100 ${styles.titleSize}`}
                           >
                             {meta.title}
                           </h2>
-                          <span className="rounded border border-zinc-800 bg-zinc-950 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1">
+                          <span className="shrink-0 whitespace-nowrap rounded border border-zinc-800 bg-zinc-950 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
                             P{widget.priority}
                           </span>
                           {isPinned && (
-                            <span className="inline-flex items-center gap-0.5 rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
+                            <span className="inline-flex shrink-0 whitespace-nowrap items-center gap-0.5 rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
                               <ArrowUp className="h-2.5 w-2.5" />
                               +3 Pin
                             </span>
                           )}
                           {isDownvoted && (
-                            <span className="inline-flex items-center gap-0.5 rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
+                            <span className="inline-flex shrink-0 whitespace-nowrap items-center gap-0.5 rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
                               <ArrowDown className="h-2.5 w-2.5" />
                               -3 Vote
                             </span>
                           )}
                           {!isPinned && !isDownvoted && voteScore > 0 && (
-                            <span className="rounded border border-sky-500/35 bg-sky-500/10 px-1.5 py-0.5 font-mono text-[10px] text-sky-300">
+                            <span className="shrink-0 whitespace-nowrap rounded border border-sky-500/35 bg-sky-500/10 px-1.5 py-0.5 font-mono text-[10px] text-sky-300">
                               +{Math.min(2, voteScore)} Boost
                             </span>
                           )}
-                          <span className="hidden rounded border border-zinc-800 bg-zinc-950 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 sm:inline">
+                          <span className="hidden shrink-0 whitespace-nowrap rounded border border-zinc-800 bg-zinc-950 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 xl:inline">
                             {widget.variant}
                           </span>
                           {isStageHighlighted && (
-                            <span className="rounded border border-sky-500/40 bg-sky-500/15 px-1.5 py-0.5 font-mono text-[10px] text-sky-300">
+                            <span className="shrink-0 whitespace-nowrap rounded border border-sky-500/40 bg-sky-500/15 px-1.5 py-0.5 font-mono text-[10px] text-sky-300">
                               Active Step
                             </span>
                           )}
-                        </div>
 
-                        <div className="flex items-center gap-1">
                           <button
                             type="button"
                             title={widget.reason}

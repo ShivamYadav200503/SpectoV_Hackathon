@@ -415,6 +415,10 @@ export function WebMorphWorkspace({
       setDevicePreview(nextDevice);
       setAccessibilityMode(nextAccessibility);
 
+      if (typeof window !== "undefined" && override?.prompt !== undefined) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
       void compileMorph({
         prompt: nextPrompt,
         urgencyLevel: nextUrgency,
@@ -555,7 +559,13 @@ export function WebMorphWorkspace({
         onDensityOverride={(density: DensityMode | null) =>
           void sendFeedback({ action: "layout-override", density })
         }
-        onResetAdaptation={() => void sendFeedback({ action: "reset" })}
+        onResetAdaptation={() => {
+          setSelectedTransactionId(null);
+          setSelectedRootCauseId(null);
+          setSelectedMerchantId(null);
+          setSelectedFailureCode("ALL");
+          void sendFeedback({ action: "reset" });
+        }}
         isCompiling={isCompiling}
         engine={engine}
         latencyMs={latencyMs}
@@ -636,7 +646,7 @@ export function WebMorphWorkspace({
             exit={{ opacity: 0, y: -12, scale: 0.96 }}
             role="status"
             aria-live="polite"
-            className={`fixed right-4 top-20 z-50 flex max-w-md items-center gap-2.5 rounded-xl border px-4 py-3 text-xs font-medium shadow-2xl backdrop-blur-xl ${
+            className={`fixed right-4 bottom-24 z-50 flex max-w-md items-center gap-2.5 rounded-xl border px-4 py-3 text-xs font-medium shadow-2xl backdrop-blur-xl ${
               learningToast.tone === "emerald"
                 ? "border-emerald-500/50 bg-emerald-950/90 text-emerald-100"
                 : learningToast.tone === "amber"

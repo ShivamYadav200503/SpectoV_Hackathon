@@ -672,19 +672,19 @@ function buildAccessibilityWizardBlueprint(): LayoutBlueprint {
     workflowStages: [
       {
         id: "a11y-step-1",
-        label: "1. Review Top Issue",
+        label: "Review Top Issue",
         status: "active",
         widgetIds: ["guided-remediation-wizard"],
       },
       {
         id: "a11y-step-2",
-        label: "2. Apply Safe Action",
+        label: "Apply Safe Action",
         status: "pending",
         widgetIds: ["one-click-failover-controls"],
       },
       {
         id: "a11y-step-3",
-        label: "3. Verify Recovery",
+        label: "Verify Recovery",
         status: "pending",
         widgetIds: ["revenue-kpi-strip"],
       },
