@@ -19,7 +19,9 @@ import {
   saveClientAdaptationProfile,
 } from "@/lib/adaptationShared";
 
-const STORE_DIR = path.join(process.cwd(), ".webmorph-store");
+const STORE_DIR = process.env.VERCEL
+  ? "/tmp/.webmorph-store"
+  : path.join(process.cwd(), ".webmorph-store");
 const STORE_FILE = path.join(STORE_DIR, "adaptation.json");
 
 let inMemoryFallback: UserPreferences = { ...DEFAULT_USER_PREFERENCES };
@@ -54,18 +56,22 @@ export async function writeAdaptationStore(
   });
   inMemoryFallback = validated;
 
-  writeQueue = writeQueue.then(async () => {
-    try {
-      await fs.mkdir(STORE_DIR, { recursive: true });
-      await fs.writeFile(
-        STORE_FILE,
-        JSON.stringify(validated, null, 2),
-        "utf8"
-      );
-    } catch {
-      // Preserve in-memory fallback if filesystem is read-only.
-    }
-  });
+  writeQueue = writeQueue
+    .then(async () => {
+      try {
+        await fs.mkdir(STORE_DIR, { recursive: true });
+        await fs.writeFile(
+          STORE_FILE,
+          JSON.stringify(validated, null, 2),
+          "utf8"
+        );
+      } catch {
+        // Preserve in-memory fallback if filesystem is read-only.
+      }
+    })
+    .catch(() => {
+      // Prevent unhandled rejection if disk writes fail on serverless runtimes.
+    });
 
   await writeQueue;
   return validated;

@@ -371,7 +371,9 @@ export function MorphCanvas({
               layout
               layoutId="nav-chrome"
               className={`shrink-0 rounded-xl border border-zinc-800/90 bg-zinc-900/80 p-4 ${
-                devicePreview === "desktop" ? "w-64 sticky top-40" : "w-full"
+                devicePreview === "desktop"
+                  ? "w-64 sticky top-44 max-h-[calc(100vh-12rem)] overflow-y-auto"
+                  : "w-full"
               }`}
             >
               <div className="flex items-center justify-between">
